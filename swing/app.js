@@ -1,7 +1,8 @@
 // Swing Lab page code. Pose tracking runs on the phone (MediaPipe); the video never leaves it.
 const C = window.SwingCore;
-const SPORT = 'tennis_forehand';
-const CFG = C.SPORTS[SPORT];
+let SPORT = localStorage.getItem('swing-v1-sport') || 'tennis_forehand';
+if (!C.SPORTS[SPORT]) SPORT = 'tennis_forehand';
+let CFG = C.SPORTS[SPORT];
 const MP = window.SWING_MP_BASE || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
 const MODEL = window.SWING_MODEL_URL || 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
 const STEP = 1 / 30, MAX_SEC = 20, KEY = 'swing-v1';
@@ -11,8 +12,16 @@ const $ = id => document.getElementById(id);
 const video = $('video'), canvas = $('frame'), ctx = canvas.getContext('2d');
 let landmarker = null, frames = [], result = null, current = 0;
 
-$('camera-hint').textContent = CFG.camera;
-$('sport-label').textContent = CFG.label;
+function setSport(key) {
+  SPORT = key; CFG = C.SPORTS[key];
+  localStorage.setItem('swing-v1-sport', key);
+  document.querySelector(`input[name=sport][value=${key}]`).checked = true;
+  $('camera-hint').textContent = CFG.camera;
+  $('clip-hint').textContent = CFG.clip;
+  $('sport-label').textContent = CFG.label;
+  $('results').hidden = true; $('coach').hidden = true; result = null;
+}
+document.querySelectorAll('input[name=sport]').forEach(r => r.addEventListener('change', () => setSport(r.value)));
 $('who').value = localStorage.getItem(KEY + '-who') || '';
 $('who').addEventListener('change', () => localStorage.setItem(KEY + '-who', $('who').value.trim()));
 const hand = () => document.querySelector('input[name=hand]:checked').value;
@@ -57,7 +66,8 @@ function draw(frame) {
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
   if (!frame || !frame.lm) return;
   const P = i => [frame.lm[i].x * canvas.width, frame.lm[i].y * canvas.height];
-  const hit = hand() === 'left' ? [11, 13, 15] : [12, 14, 16];
+  const leftArm = CFG.arm === 'lead' ? hand() !== 'left' : hand() === 'left';
+  const hit = leftArm ? [11, 13, 15] : [12, 14, 16];
   ctx.lineWidth = Math.max(3, canvas.width / 300); ctx.lineCap = 'round';
   for (const [a, b] of BONES) {
     ctx.strokeStyle = hit.includes(a) && hit.includes(b) ? '#fbbf24' : '#38bdf8';
@@ -80,20 +90,20 @@ function render() {
   $('results').hidden = false;
   if (!r.swings.length) {
     $('summary').textContent = r.tracked
-      ? `Tracked the body in ${r.tracked} of ${r.frames} frames but found no forehands. Check the whole body is in frame and the camera is still.`
-      : 'Could not find a player in this clip. Film the whole body, head to feet, from behind.';
+      ? `Tracked the body in ${r.tracked} of ${r.frames} frames but found no ${CFG.unitName}s. Check the whole body is in frame and the camera is still.`
+      : 'Could not find a player in this clip. Film the whole body, head to feet. ' + CFG.camera;
     $('coach').hidden = true; $('checks').hidden = true; $('fixes').innerHTML = ''; $('swing-picker').innerHTML = '';
     draw(frames.find(f => f.lm)); return;
   }
   $('checks').hidden = false;
-  $('summary').textContent = `Found ${r.swings.length} forehand${r.swings.length > 1 ? 's' : ''}. Body tracked in ${Math.round(100 * r.tracked / r.frames)}% of frames. Numbers below are the average. Tap a swing to see its contact frame.`;
+  $('summary').textContent = `Found ${r.swings.length} ${CFG.unitName}${r.swings.length > 1 ? 's' : ''}. Body tracked in ${Math.round(100 * r.tracked / r.frames)}% of frames. Numbers below are the average. Tap a swing to see its ${CFG.score === 'golf' ? 'impact' : 'contact'} frame.`;
   $('swing-picker').innerHTML = r.swings.map((s, i) => `<button class="btn small">#${i + 1} · ${s.t.toFixed(1)}s</button>`).join('');
   document.querySelectorAll('#swing-picker .btn').forEach((b, i) => b.onclick = () => show(i));
   $('checks').tBodies[0].innerHTML = r.checks.map(c => `<tr><td>${c.label}</td><td class="${c.ok === false ? 'bad' : c.ok ? 'ok' : ''}">${C.fmt(c.value, c.unit)}</td><td>${C.fmt(c.lo, c.unit)} to ${C.fmt(c.hi, c.unit)}</td></tr>`).join('');
   const fixes = r.checks.filter(c => c.ok === false);
   $('fixes').innerHTML = fixes.length ? fixes.map(c => `<p><b>${c.label}.</b> ${c.fix}</p>`).join('') : '<p style="border-color:var(--good)">Everything is inside the target ranges. Tighten the ranges or film a harder drill.</p>';
   $('coach').hidden = false;
-  $('prompt').value = C.claudePrompt(r, $('who').value.trim() || 'my son');
+  $('prompt').value = C.claudePrompt(r, $('who').value.trim() || 'the player');
   show(0);
 }
 
@@ -127,16 +137,22 @@ const history = () => JSON.parse(localStorage.getItem(KEY) || '[]');
 function renderHistory() {
   const h = history();
   $('history-empty').hidden = h.length > 0;
-  $('history').tBodies[0].innerHTML = h.map(s => `<tr><td>${s.date}</td><td>${s.swings}</td><td>${C.fmt(s.avg.turn, '%')}</td><td>${C.fmt(s.avg.kneeLoad, '°')}</td><td>${C.fmt(s.avg.elbow, '°')}</td><td>${C.fmt(s.avg.finish, '%')}</td></tr>`).join('');
+  const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  $('history').tBodies[0].innerHTML = h.map(s => {
+    const cfg = C.SPORTS[s.sport || 'tennis_forehand'];
+    const on = s.onTarget != null ? s.onTarget : cfg.metrics.filter(m => Number.isFinite(s.avg[m.key]) && s.avg[m.key] >= m.lo && s.avg[m.key] <= m.hi).length;
+    return `<tr><td>${s.date}</td><td>${esc(s.who)}</td><td>${cfg.label}</td><td>${s.swings}</td><td>${on} of ${cfg.metrics.length}</td></tr>`;
+  }).join('');
 }
 $('log').onclick = () => {
   if (!result) return;
   const h = history();
-  h.unshift({ date: new Date().toLocaleDateString('en-CA'), who: $('who').value.trim(), sport: SPORT, swings: result.swings.length, avg: result.avg });
+  h.unshift({ date: new Date().toLocaleDateString('en-CA'), who: $('who').value.trim(), sport: SPORT, swings: result.swings.length, avg: result.avg, onTarget: result.checks.filter(c => c.ok).length });
   localStorage.setItem(KEY, JSON.stringify(h.slice(0, 200)));
   renderHistory(); $('log').textContent = 'Saved';
   setTimeout(() => { $('log').textContent = 'Save to history'; }, 2000);
 };
+setSport(SPORT);
 renderHistory();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

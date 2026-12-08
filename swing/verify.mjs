@@ -80,6 +80,46 @@ const text = C.claudePrompt(r, 'Ishmael');
 check('Claude prompt names the player and the numbers', text.includes('Ishmael') && text.includes('Unit turn') && text.includes('2 swings'), text);
 check('angle helper: right angle', Math.round(C.angle({ x: 0, y: 1 }, { x: 0, y: 0 }, { x: 1, y: 0 })) === 90, null);
 
+// Golf, face-on, right-handed: lead (left) side is on image right. Address 0-1.0 s, top at 1.9 s,
+// impact at 2.2 s (3:1 tempo), finish by 2.8 s with hands high and hips over the lead foot.
+function fakeGolf({ bentArm = false, sway = 0 } = {}) {
+  const frames = [];
+  const lerp = (a, b, p) => a + (b - a) * Math.max(0, Math.min(1, p));
+  for (let t = 0; t < 4; t += 1 / 30) {
+    const lm = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }));
+    const set = (i, x, y) => { lm[i] = { x: x / 1920, y: y / 1080, visibility: 1 }; };
+    let hx = 960, hy = 620, turn = 0, hip = 0;
+    if (t >= 1.0 && t < 1.9) { const p = (t - 1.0) / 0.9; hx = lerp(960, 820, p); hy = lerp(620, 300, p); turn = p; }
+    else if (t >= 1.9 && t < 2.2) { const p = ((t - 1.9) / 0.3) ** 2; hx = lerp(820, 960, p); hy = lerp(300, 620, p); turn = 1 - p; hip = 20 * p; }
+    else if (t >= 2.2) { const p = (t - 2.2) / 0.6; hx = lerp(960, 1080, p); hy = lerp(620, 280, p); hip = lerp(20, 95, p); }
+    const half = 90 * (1 - 0.6 * turn);
+    set(0, 960 + sway * turn * 100, 300);
+    set(12, 960 - half, 400); set(11, 960 + half, 400);              // R (trail) image left, L (lead) image right
+    set(24, 920 + hip, 600); set(23, 1000 + hip, 600);
+    set(26, 900, 750); set(25, 1020, 750); set(28, 860, 900); set(27, 1060, 900);
+    // lead arm: shoulder -> hands, elbow on the line (straight) or bent out
+    const lsx = 960 + half, lsy = 400;
+    const ex = (lsx + hx) / 2 + (bentArm ? 40 : 0), ey = (lsy + hy) / 2 + (bentArm ? -80 : 0);
+    set(13, ex, ey); set(15, hx + 5, hy); set(16, hx - 5, hy); set(14, (960 - half + hx) / 2, (400 + hy) / 2);
+    frames.push({ t: Math.round(t * 1000) / 1000, lm });
+  }
+  return frames;
+}
+const g = C.analyze(fakeGolf(), { hand: 'right', w: 1920, h: 1080, sport: 'golf_swing' });
+check('golf: finds the one swing', g.swings.length === 1, g.swings.map(s => s.t));
+check('golf: impact near 2.2 s', g.swings.length === 1 && Math.abs(g.swings[0].t - 2.2) < 0.1, g.swings.map(s => s.t));
+check('golf: tempo about 3:1', g.avg.tempo > 2.6 && g.avg.tempo < 3.4, g.avg.tempo);
+check('golf: shoulder turn about 60%', g.avg.turn > 50 && g.avg.turn < 70, g.avg.turn);
+check('golf: straight lead arm passes', g.checks.find(c => c.key === 'leadArm').ok === true, g.avg.leadArm);
+check('golf: steady head passes', g.checks.find(c => c.key === 'headSway').ok === true, g.avg.headSway);
+check('golf: hips shift toward target', g.avg.hipShift > 0.05 && g.avg.hipShift < 0.6, g.avg.hipShift);
+check('golf: high finish', g.avg.finish >= 100, g.avg.finish);
+check('golf: weight on lead foot at finish', g.avg.weightFinish >= 60, g.avg.weightFinish);
+const gb = C.analyze(fakeGolf({ bentArm: true, sway: 1 }), { hand: 'right', w: 1920, h: 1080, sport: 'golf_swing' });
+check('golf: bent lead arm flagged', gb.checks.find(c => c.key === 'leadArm').ok === false, gb.avg.leadArm);
+check('golf: head sway flagged', gb.checks.find(c => c.key === 'headSway').ok === false, gb.avg.headSway);
+check('golf: Claude prompt is a golf prompt', C.claudePrompt(g, 'Nate').includes('golf coach') && C.claudePrompt(g, 'Nate').includes('Tempo'), null);
+
 /* ---------- 2. page ---------- */
 let pw = null;
 try { pw = req('playwright'); } catch { console.log('SKIP  page test (Playwright not installed)'); }
@@ -114,6 +154,11 @@ if (pw) {
   check('no page errors', errors.length === 0, errors);
   await page.screenshot({ path: path.join(tmp, 'swing-lab.png'), fullPage: true });
   console.log('screenshot: ' + path.join(tmp, 'swing-lab.png'));
+  await page.click('text=Golf swing');
+  check('golf picker swaps the camera hint', (await page.textContent('#camera-hint')).includes('face-on'), await page.textContent('#camera-hint'));
+  await page.reload();
+  check('sport choice is remembered', await page.isChecked('input[value=golf_swing]'), null);
+  await page.screenshot({ path: path.join(tmp, 'swing-lab-golf.png'), fullPage: true });
   await browser.close(); server.close();
 }
 
