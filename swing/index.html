@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Swing Lab</title>
+<meta name="theme-color" content="#0f1216">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><h1>Swing Lab</h1><p class="sub" id="sport-label">Tennis forehand</p></header>
+
+<main>
+  <section class="card" id="setup">
+    <h2>1. Film</h2>
+    <p class="hint" id="camera-hint"></p>
+    <p class="hint">5 to 10 forehands in one clip, 20 seconds max. Slow-motion or 60 fps is better.</p>
+    <label class="row">Player <input id="who" placeholder="Ishmael" autocomplete="off"></label>
+    <div class="row seg" role="radiogroup" aria-label="Hitting hand">
+      <label><input type="radio" name="hand" value="right" checked> Right-handed</label>
+      <label><input type="radio" name="hand" value="left"> Left-handed</label>
+    </div>
+    <label class="btn primary file">Choose or record video
+      <input id="file" type="file" accept="video/*" hidden>
+    </label>
+    <p class="status" id="status"></p>
+    <progress id="prog" max="1" value="0" hidden></progress>
+  </section>
+
+  <section class="card" id="results" hidden>
+    <h2>2. What the camera saw</h2>
+    <p class="hint" id="summary"></p>
+    <div class="viewer">
+      <canvas id="frame"></canvas>
+    </div>
+    <div class="row" id="swing-picker"></div>
+    <table id="checks"><thead><tr><th>Check</th><th>Now</th><th>Target</th></tr></thead><tbody></tbody></table>
+    <div id="fixes"></div>
+  </section>
+
+  <section class="card" id="coach" hidden>
+    <h2>3. Ask Claude to coach</h2>
+    <p class="hint">Save the picture, copy the text, paste both into Claude.</p>
+    <div class="row">
+      <button class="btn" id="save-img">Save picture</button>
+      <button class="btn primary" id="copy">Copy for Claude</button>
+    </div>
+    <textarea id="prompt" rows="8" readonly></textarea>
+    <button class="btn" id="log">Save to history</button>
+  </section>
+
+  <section class="card">
+    <h2>History</h2>
+    <table id="history"><thead><tr><th>Date</th><th>Swings</th><th>Turn</th><th>Knees</th><th>Elbow</th><th>Finish</th></tr></thead><tbody></tbody></table>
+    <p class="hint" id="history-empty">Saved sessions show here, newest first.</p>
+  </section>
+</main>
+
+<video id="video" playsinline muted preload="auto" hidden></video>
+<script src="core.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
