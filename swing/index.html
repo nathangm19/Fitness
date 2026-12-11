@@ -14,10 +14,14 @@
 
 <main>
   <section class="card" id="setup">
+    <div class="row seg" role="radiogroup" aria-label="Sport">
+      <label><input type="radio" name="sport" value="tennis_forehand" checked> Tennis forehand</label>
+      <label><input type="radio" name="sport" value="golf_swing"> Golf swing</label>
+    </div>
     <h2>1. Film</h2>
     <p class="hint" id="camera-hint"></p>
-    <p class="hint">5 to 10 forehands in one clip, 20 seconds max. Slow-motion or 60 fps is better.</p>
-    <label class="row">Player <input id="who" placeholder="Ishmael" autocomplete="off"></label>
+    <p class="hint" id="clip-hint"></p>
+    <label class="row">Player <input id="who" placeholder="Ishmael or Nate" autocomplete="off"></label>
     <div class="row seg" role="radiogroup" aria-label="Hitting hand">
       <label><input type="radio" name="hand" value="right" checked> Right-handed</label>
       <label><input type="radio" name="hand" value="left"> Left-handed</label>
@@ -53,7 +57,7 @@
 
   <section class="card">
     <h2>History</h2>
-    <table id="history"><thead><tr><th>Date</th><th>Swings</th><th>Turn</th><th>Knees</th><th>Elbow</th><th>Finish</th></tr></thead><tbody></tbody></table>
+    <table id="history"><thead><tr><th>Date</th><th>Who</th><th>Sport</th><th>Swings</th><th>On target</th></tr></thead><tbody></tbody></table>
     <p class="hint" id="history-empty">Saved sessions show here, newest first.</p>
   </section>
 </main>

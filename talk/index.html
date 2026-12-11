@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Talk Lab</title>
+<meta name="theme-color" content="#0f1216">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+<style>
+  .big { width: 100%; padding: 18px; font-size: 17px; }
+  .btn.rec { background: #dc2626; border-color: #dc2626; color: #fff; }
+  #timer { font: 600 28px/1 ui-monospace, monospace; text-align: center; margin: 10px 0 4px; }
+  #meter { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+  #meter > div { height: 100%; width: 0; background: var(--accent); transition: width .05s; }
+  #laugh { width: 100%; margin-top: 8px; }
+  audio { width: 100%; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header><h1>Talk Lab</h1><p class="sub" id="mode-label">Public speaking</p></header>
+
+<main>
+  <section class="card">
+    <div class="row seg" role="radiogroup" aria-label="Mode">
+      <label><input type="radio" name="mode" value="speaking" checked> Speaking</label>
+      <label><input type="radio" name="mode" value="story"> Story</label>
+      <label><input type="radio" name="mode" value="comedy"> Comedy</label>
+    </div>
+    <h2>1. Record</h2>
+    <p class="hint" id="brief"></p>
+    <p class="hint">Phone on the table, about an arm's length away, quiet room. Talk to a person, not the phone.</p>
+    <button class="btn primary big" id="rec">Start recording</button>
+    <div id="timer">0:00</div>
+    <div id="meter"><div></div></div>
+    <button class="btn" id="laugh" hidden>Laugh (tap when they laugh) · <span id="laugh-n">0</span></button>
+    <p class="status" id="status"></p>
+    <audio id="playback" controls hidden></audio>
+  </section>
+
+  <section class="card" id="results" hidden>
+    <h2>2. What the phone heard</h2>
+    <p class="hint" id="summary"></p>
+    <table id="checks"><thead><tr><th>Check</th><th>Now</th><th>Target</th></tr></thead><tbody></tbody></table>
+    <div id="fixes"></div>
+    <h2 style="margin-top:14px">Transcript</h2>
+    <p class="hint">Fix anything the phone misheard, or paste your own, then tap Update.</p>
+    <textarea id="transcript" rows="7"></textarea>
+    <button class="btn" id="update">Update numbers</button>
+  </section>
+
+  <section class="card" id="coach" hidden>
+    <h2>3. Ask Claude to coach</h2>
+    <p class="hint">Copy and paste into Claude. The transcript is included.</p>
+    <button class="btn primary" id="copy">Copy for Claude</button>
+    <textarea id="prompt" rows="8" readonly></textarea>
+    <button class="btn" id="log">Save to history</button>
+  </section>
+
+  <section class="card">
+    <h2>History</h2>
+    <table id="history"><thead><tr><th>Date</th><th>Mode</th><th>Length</th><th>Pace</th><th>Fillers</th><th>Stalls</th><th>On target</th></tr></thead><tbody></tbody></table>
+    <p class="hint" id="history-empty">Saved reps show here, newest first.</p>
+  </section>
+</main>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Swing Lab
 
-Film a tennis forehand on the phone, track the body, get the numbers to coach from, and hand them
+Film a tennis forehand or a golf swing on the phone, track the body, get the numbers to coach from, and hand them
 to Claude for the fixes. Built for Nate and Ishmael. Live at https://nathangm19.github.io/Fitness/swing/
 once merged.
 
@@ -44,6 +44,24 @@ to match what Ishmael's coach teaches.
 - `verify.mjs`: `node swing/verify.mjs` from the repo root (Playwright + ffmpeg for the page test)
 - `sw.js`, `manifest.webmanifest`, icons: offline shell and home-screen install
 
-## Next sports
+## Golf swing
 
-Golf is a new entry in `SPORTS` plus its own swing finder (one swing per clip, film face-on).
+Pick **Golf swing** at the top. Film face-on (camera level with the hands, straight in front of the
+chest). Impact is peak hand speed; the top is where the hands are highest; address is where the
+hands were last still.
+
+| Check | How it's measured | Target |
+|---|---|---|
+| Tempo | backswing time over downswing time | 2.3 to 3.7 : 1 (tour average about 3) |
+| Shoulder turn at the top | how narrow the shoulders get at the top vs address | 40%+ |
+| Lead arm at the top | lead shoulder-elbow-wrist angle | 150 to 180° |
+| Head sway | most sideways head travel, address to impact, in torso lengths | 0.2 or less |
+| Hip shift at impact | hips toward the target, in shoulder widths | 0.05 to 0.6 |
+| Finish height | hands at shoulder level is 100% | 100%+ |
+| Weight at finish | 0% hips over trail foot, 100% over lead foot | 60%+ |
+
+Same limits: one camera, 2D, face-on only. Spine angle and swing plane need a down-the-line clip.
+
+## Adding a sport
+
+A new entry in `SPORTS` in `core.js`, plus a scoring function if the checks need new geometry.
