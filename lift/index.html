@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Lift Lab</title>
+<meta name="theme-color" content="#0f1216">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+html { background: #0f1216; color: #eef2f6; font: 18px/1.45 Roboto, system-ui, sans-serif; } main { max-width: 420px; margin: 22vh auto 0; padding: 0 20px; }
+h1 { font-size: 28px; margin: 0 0 8px; } input, button { font: inherit; width: 100%; box-sizing: border-box; min-height: 56px; border-radius: 14px; padding: 10px 16px; margin-top: 12px; }
+input { background: #191f27; color: inherit; border: 1px solid #2b343f; } button { background: #6fb1ff; color: #06182e; border: 0; font-weight: 700; } [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+<h1>Lift Lab</h1><p id="msg" role="status">Opening.</p>
+<form id="f" hidden><label for="k">Private link or key</label><input id="k" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Unlock</button></form>
+</main>
+<script>
+(async function () {
+  var msg = document.getElementById("msg"), f = document.getElementById("f");
+  function lock(t) { msg.textContent = t; f.hidden = false; }
+  async function unlock(k) {
+    var c = await caches.open("lift-key"); await c.put("./key", new Response(k));
+    var test = await fetch("p/check", { cache: "no-store" }).then(function (r) { return r.arrayBuffer(); });
+    try {
+      var raw = Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/")), function (x) { return x.charCodeAt(0); });
+      var key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+      await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(test, 0, 12) }, key, new Uint8Array(test, 12));
+    } catch (e) { await c.delete("./key"); return lock("That key doesn't open this. Check the link and try again."); }
+    await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise(function (d) { navigator.serviceWorker.addEventListener("controllerchange", d, { once: true }); setTimeout(d, 4000); });
+    location.replace("./");
+  }
+  f.addEventListener("submit", function (e) { e.preventDefault(); var v = document.getElementById("k").value.trim(); unlock(v.slice(v.lastIndexOf("=") + 1)).catch(fail); });
+  function fail() { lock("Couldn't open it. Check your signal and try again."); }
+  if (!("serviceWorker" in navigator) || !window.caches) return lock("Open this in Chrome.");
+  var m = /[#&]k=([\w-]+)/.exec(location.hash); history.replaceState(null, "", location.pathname);
+  try {
+    if (m) return await unlock(m[1]);
+    var old = await caches.match("./key", { cacheName: "lift-key" });
+    if (old) return await unlock(await old.text());
+    lock("This page is private. Open your private link, or paste it here.");
+  } catch (e) { fail(); }
+})();
+</script>
+</body>
+</html>
