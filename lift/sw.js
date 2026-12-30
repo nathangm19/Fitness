@@ -1,5 +1,5 @@
 // Files are stored scrambled. This opens them on a phone that holds the key and keeps them there for offline use.
-const SHELL_V = 'lift-shell-b88eaa0c5c', IMG_V = 'lift-img-v1';
+const SHELL_V = 'lift-shell-0b79c72e2a', IMG_V = 'lift-img-v1';
 const SHELL = ['index.html', 'app.css', 'core.js', 'exercises.js', 'app.js'], OPEN = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const TYPE = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', webp: 'image/webp', mp4: 'video/mp4' };
 const url = p => new URL(p, self.registration.scope).href;
